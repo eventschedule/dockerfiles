@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - The image builds again: `check-app-key.sh`, which the Dockerfile copies, was missing from the repository. An `APP_KEY=` line left empty in `.env` falls back to the image's own key.
+- `docker compose up -d` after a change to `.env` no longer leaves every page answering 502: the `web` container restarts with the `app` container, whose old address it had kept.
 - Addresses the app answers itself that end like a static file (an event graphic's public link `/events/graphic/....png`, `/embed.js`) reach the app instead of a 404 from nginx. Files on disk are still served directly.
 - The bundled nginx passes an outer proxy's `X-Forwarded-Proto` on to the app instead of replacing it with its own `http`, and `.env` and the README say what to set behind an HTTPS reverse proxy (`APP_URL`, `APP_ENV`, `SESSION_SECURE_COOKIE`, `TRUSTED_PROXIES`), without which every form answers 419 ([eventschedule#135](https://github.com/eventschedule/eventschedule/issues/135)).
 - The app's data files in `storage/` (`gradients.json`, `currencies.json`, `fonts.json` and the rest) are copied into the storage volume on every start. A volume left from an earlier install never had them, so creating a schedule failed, and one that had them kept old copies after a rebuild ([eventschedule#135](https://github.com/eventschedule/eventschedule/issues/135)).

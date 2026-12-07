@@ -28,9 +28,12 @@ services:
       context: .
       dockerfile: Dockerfile
       target: web
+    # restart: nginx looks the app's address up once, when it starts. A changed .env recreates
+    # the app at another address, and every page would be a 502 until nginx started again.
     depends_on:
       app:
         condition: service_healthy
+        restart: true
     ports:
       - "8080:80"
     # Nginx only needs runtime-uploaded files; avoid masking bundled code
