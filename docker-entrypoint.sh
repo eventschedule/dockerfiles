@@ -3,6 +3,10 @@ set -e
 
 cd /var/www/html
 
+# An APP_KEY= line left empty in .env arrives as an empty variable, which Laravel would take
+# for the key. Without it, the key in the image's own .env is used.
+[ -n "${APP_KEY:-}" ] || unset APP_KEY
+
 # Ensure .env exists
 [ -f .env ] || cp .env.example .env
 

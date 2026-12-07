@@ -70,7 +70,8 @@ services:
     # Run as the php-fpm user so files written to the shared storage volume are owned by
     # www-data (matching the app service), not root.
     user: "www-data"
-    command: ["sh", "-lc", "check-app-key && while :; do php artisan schedule:run --verbose --no-interaction || true; sleep 60; done"]
+    # An APP_KEY left empty in .env is unset, as in docker-entrypoint.sh, so the image's is used.
+    command: ["sh", "-lc", "[ -n \"$${APP_KEY:-}\" ] || unset APP_KEY; check-app-key && while :; do php artisan schedule:run --verbose --no-interaction || true; sleep 60; done"]
     restart: unless-stopped
     volumes:
       - storage:/var/www/html/storage

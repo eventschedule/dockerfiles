@@ -66,6 +66,38 @@ TRUSTED_PROXIES=*
 
 The Dockerfile clones the upstream EventSchedule repository. You can change the source branch or tag by editing `APP_REF` in `docker-compose.yml` or passing `--build-arg APP_REF=...` to `docker compose build`.
 
+## Updating
+
+The app's code is copied into the image when it is built, so updating means building it again, without Docker's cache. Back up first ([how](https://eventschedule.com/docs/selfhost/docker#backups)), then, in this folder:
+
+```bash
+git pull
+docker compose build --no-cache
+docker compose up -d
+```
+
+The database and uploaded files stay in their volumes, and the migrations run when the `app` container starts.
+
+### Keep your APP_KEY
+
+If your `.env` has no `APP_KEY`, the install runs on the key built into its image, and a rebuild replaces it: everyone is signed out, saved passwords can no longer be read, and links that carry an id stop working. Before you build, print the key it runs on now and paste the whole line into `.env`; it then survives every update:
+
+```bash
+docker compose exec app grep '^APP_KEY=' .env
+```
+
+### When `git pull` refuses
+
+`.env` is part of this repository, so once you have edited it, `git pull` can stop with "Your local changes to the following files would be overwritten by merge". Set your copy aside, pull, and put it back:
+
+```bash
+cp .env my.env && git checkout .env
+git pull
+cp my.env .env
+```
+
+Run all three before you start anything: between the first and the last, `.env` holds the defaults and not your passwords. If git names `docker-compose.yml` as well, save what `git diff docker-compose.yml` shows, run `git checkout docker-compose.yml`, and make your change again after the pull.
+
 ## Operational Tips
 
 - **Logs**: View service logs with `docker compose logs -f <service>`.
