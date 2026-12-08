@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - README: how to update, how to keep your own `.env` through a `git pull`, and how to keep the `APP_KEY` an install runs on.
 
 ### Fixed
+- Dates are in the install's language: the image had ICU data for English alone, so a German page said "Tue, Dec 8" ([eventschedule#145](https://github.com/eventschedule/eventschedule/issues/145)).
 - The image builds again: `check-app-key.sh`, which the Dockerfile copies, was missing from the repository. An `APP_KEY=` line left empty in `.env` falls back to the image's own key.
 - `docker compose up -d` after a change to `.env` no longer leaves every page answering 502: the `web` container restarts with the `app` container, whose old address it had kept.
 - Addresses the app answers itself that end like a static file (an event graphic's public link `/events/graphic/....png`, `/embed.js`) reach the app instead of a 404 from nginx. Files on disk are still served directly.

@@ -3,11 +3,11 @@
 # =========================
 FROM php:8.3-fpm-alpine AS app
 
-# System deps
+# System deps (icu-data-full: Alpine's ICU speaks only English without it, dates included)
 RUN apk add --no-cache \
     bash git curl ca-certificates busybox-extras \
     libpng-dev libjpeg-turbo-dev freetype-dev zlib-dev \
-    oniguruma-dev libxml2-dev icu-dev \
+    oniguruma-dev libxml2-dev icu-dev icu-data-full \
     libzip-dev zip unzip \
     nodejs npm
 
