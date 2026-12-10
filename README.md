@@ -64,7 +64,7 @@ TRUSTED_PROXIES=*
 
 `TRUSTED_PROXIES` can be the proxy's IP or range instead of `*`. The proxy must pass `X-Forwarded-Proto` (and `Host` or `X-Forwarded-Host`); the bundled nginx passes the proxy's `X-Forwarded-Proto` on to the app. Without these settings the pages load but every form answers **419 Page Expired**, because the session cookie does not come back with the form; Laravel does not log a 419. After changing them, clear the site's cookies in the browser once.
 
-The Dockerfile clones the upstream EventSchedule repository. You can change the source branch or tag by editing `APP_REF` in `docker-compose.yml` or passing `--build-arg APP_REF=...` to `docker compose build`.
+The Dockerfile clones the upstream EventSchedule repository. You can change the source branch or tag by setting `APP_REF` in `.env` (for example `APP_REF=v1.0.154`) or in your shell before `docker compose build`. The app, the web server and the scheduler all build from that one value.
 
 ## Updating
 

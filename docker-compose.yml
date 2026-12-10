@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
       target: app
       args:
-        APP_REF: main
+        APP_REF: ${APP_REF:-main}
     env_file: .env
     environment:
       DB_PASSWORD: ${DB_PASSWORD:-change_me}
@@ -28,6 +28,10 @@ services:
       context: .
       dockerfile: Dockerfile
       target: web
+      # The same ref as the app: this stage copies the app's files, built again with these args,
+      # and without them it served main's styles and scripts beside another version's pages.
+      args:
+        APP_REF: ${APP_REF:-main}
     # restart: nginx looks the app's address up once, when it starts. A changed .env recreates
     # the app at another address, and every page would be a 502 until nginx started again.
     depends_on:
@@ -63,7 +67,7 @@ services:
       dockerfile: Dockerfile
       target: app
       args:
-        APP_REF: main
+        APP_REF: ${APP_REF:-main}
     depends_on:
       db:
         condition: service_healthy
