@@ -1,0 +1,45 @@
+# Event Schedule from its published image. Save this file, put a password in a .env beside it
+#   DB_PASSWORD=something-long
+# then: docker compose up -d, and open http://localhost:8080/sign_up. The first account is the admin.
+services:
+  app:
+    image: ghcr.io/eventschedule/eventschedule:${VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:80"
+    environment:
+      # The address people open. With https:// a reverse proxy in front is expected.
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?put DB_PASSWORD in .env}
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+    volumes:
+      - storage:/var/www/html/storage
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: eventschedule
+      MARIADB_USER: eventschedule
+      MARIADB_PASSWORD: ${DB_PASSWORD:?put DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  storage:
+  db:

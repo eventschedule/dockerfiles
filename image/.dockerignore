@@ -1,0 +1,7 @@
+*
+!php.ini
+!php-fpm.conf
+!nginx.conf
+!supervisord.conf
+!entrypoint.sh
+!empty-settings.php

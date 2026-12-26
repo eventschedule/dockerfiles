@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 ### Added
+- A ready-made image (`image/`), built from a release for Intel/AMD and ARM: one container with nginx, PHP and the scheduler. It holds no `APP_KEY`; each install makes its own and keeps it in its volume.
 - README: how to update, how to keep your own `.env` through a `git pull`, and how to keep the `APP_KEY` an install runs on.
 
 ### Fixed

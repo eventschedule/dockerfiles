@@ -9,6 +9,28 @@ This repository provides a Docker-based runtime for the [EventSchedule](https://
 - **Persistent volumes**: Shared Docker volumes retain database data and uploaded files between restarts.
 - **Configurable upstream branch**: Build arguments allow pinning to a specific EventSchedule git reference.
 
+## The published image
+
+`image/` is the quicker way in: one ready-made image with nginx, PHP and the scheduler in it, built from a tested release, for Intel/AMD and ARM. Nothing is compiled on your machine.
+
+```bash
+mkdir eventschedule && cd eventschedule
+curl -fsSLO https://raw.githubusercontent.com/eventschedule/dockerfiles/main/image/docker-compose.yml
+echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
+```
+
+Open `http://localhost:8080/sign_up`; the first account is the admin. The first start builds the database, which can take a few minutes.
+
+- **Your address**: put `APP_URL=https://events.example.com` in `.env` and point your reverse proxy at port 8080. The https settings (`APP_ENV`, `SESSION_SECURE_COOKIE`, `TRUSTED_PROXIES`) follow from it.
+- **Updating**: `docker compose pull && docker compose up -d`. To stay on one release, add `VERSION=1.0.158` to `.env`.
+- **The key**: each install makes its own `APP_KEY` on its first start and keeps it in the `storage` volume, as `app_key`. Back that volume up together with the database: what the app saved encrypted cannot be read without it. An `APP_KEY` you set yourself is used instead.
+- **Another database**: set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. MySQL and MariaDB are supported.
+
+**Coming from the setup below?** Keep your key first (see "Keep your APP_KEY"), and set it as `APP_KEY`.
+
+The rest of this page is the setup that builds from the source instead.
+
 ## Prerequisites
 
 - Docker Engine 24.0 or newer

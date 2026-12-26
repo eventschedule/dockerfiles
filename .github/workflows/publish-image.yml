@@ -1,0 +1,94 @@
+name: Publish image
+
+# Builds the image in image/ from a published release, tests it on both processors, and only then
+# gives it its tags. Runs by hand, or when something asks with a `release` dispatch naming the version
+# (docs in README.md, "The published image").
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to publish, such as v1.0.158 (empty: the latest)"
+        required: false
+      publish:
+        description: "Publish it once the tests pass (off: only build and test)"
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [release]
+  pull_request:
+    paths: ["image/**", ".github/workflows/publish-image.yml"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: publish-image
+
+env:
+  IMAGE: ghcr.io/eventschedule/eventschedule
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+      sha256: ${{ steps.find.outputs.sha256 }}
+      latest: ${{ steps.find.outputs.latest }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.version || github.event.client_payload.version }}
+        run: |
+          latest=$(gh api repos/eventschedule/eventschedule/releases/latest --jq .tag_name)
+          version=${ASKED:-$latest}
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$version' is not a version"; exit 1; }
+          sha256=$(gh api "repos/eventschedule/eventschedule/releases/tags/$version" --jq '.assets[] | select(.name=="eventschedule.zip") | .digest' | sed 's/^sha256://')
+          [[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::$version has no eventschedule.zip with a checksum"; exit 1; }
+          { echo "version=$version"; echo "sha256=$sha256"; echo "latest=$([ "$version" = "$latest" ] && echo true || echo false)"; } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: >
+          docker build image -t "$IMAGE:build-${{ matrix.arch }}"
+          --build-arg JOBS="$(nproc)"
+          --build-arg VERSION=${{ needs.release.outputs.version }}
+          --build-arg SHA256=${{ needs.release.outputs.sha256 }}
+      - name: Test
+        run: image/smoke-test.sh "$IMAGE:build-${{ matrix.arch }}"
+      # Under a name nobody installs from, until both processors have passed.
+      - name: Push
+        if: github.event_name == 'repository_dispatch' || inputs.publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:build-${{ matrix.arch }}"
+
+  publish:
+    if: github.event_name == 'repository_dispatch' || inputs.publish
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          LATEST: ${{ needs.release.outputs.latest }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          number=${VERSION#v}
+          tags=(-t "$IMAGE:$number")
+          # An older release published late must not become everybody's next update.
+          if [ "$LATEST" = true ]; then tags+=(-t "$IMAGE:${number%.*}" -t "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:build-amd64" "$IMAGE:build-arm64"
+          docker buildx imagetools inspect "$IMAGE:$number"
