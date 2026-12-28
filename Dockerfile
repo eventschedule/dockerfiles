@@ -21,6 +21,12 @@ RUN { \
       echo 'upload_max_filesize=500M'; \
       echo 'post_max_size=500M'; \
     } > /usr/local/etc/php/conf.d/uploads.ini
+# The app's public/.user.ini (5M and 20M, for shared hosting) wins over the lines above, not over these.
+RUN { \
+      echo '[www]'; \
+      echo 'php_admin_value[upload_max_filesize] = 500M'; \
+      echo 'php_admin_value[post_max_size] = 500M'; \
+    } > /usr/local/etc/php-fpm.d/zz-uploads.conf
 
 # Composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1

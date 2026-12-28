@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - README: how to update, how to keep your own `.env` through a `git pull`, and how to keep the `APP_KEY` an install runs on.
 
 ### Fixed
+- The ready-made image takes uploads over 16 KB, which nginx answered with a 500, and long downloads are no longer cut short: nginx could not write to its own temporary folder. Both setups accept files up to 500 MB, as intended, where the app's own 5 MB limit had won (a larger backup could not be restored).
 - Dates are in the install's language: the image had ICU data for English alone, so a German page said "Tue, Dec 8" ([eventschedule#145](https://github.com/eventschedule/eventschedule/issues/145)).
 - The image builds again: `check-app-key.sh`, which the Dockerfile copies, was missing from the repository. An `APP_KEY=` line left empty in `.env` falls back to the image's own key.
 - `docker compose up -d` after a change to `.env` no longer leaves every page answering 502: the `web` container restarts with the `app` container, whose old address it had kept.

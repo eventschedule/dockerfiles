@@ -47,6 +47,15 @@ code() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT$1"; }
 [ "$(code /.env)" != 200 ] && [ "$(code /storage/app_key)" != 200 ] && [ "$(code /storage/x.php)" = 404 ] || fail 'a private file is served'
 ok 'private files are not served'
 
+# A 25 MB upload without the form's token. 419 is the app refusing the token, so all of it arrived:
+# 500 is nginx with nowhere to keep it, 413 is PHP with a smaller limit.
+head -c 25000000 /dev/zero > "/tmp/$RUN-upload"
+upload=$(curl -s -o /dev/null -w '%{http_code}' -F "file=@/tmp/$RUN-upload" "http://localhost:$PORT/sign_up") || true
+rm -f "/tmp/$RUN-upload"
+[ "$upload" = 419 ] || fail "an upload was answered with $upload"
+docker exec -u www-data "$RUN-app" sh -c 'test -w /var/lib/nginx/tmp/client_body && test -w /var/lib/nginx/tmp/fastcgi' || fail 'nginx cannot keep a large upload or page'
+ok 'a large upload arrives'
+
 first=$(key "$RUN-app")
 [ "$(docker exec "$RUN-app" php artisan tinker --execute='echo config("app.key");' | tail -1)" = "$first" ] || fail 'docker exec sees another key'
 ok 'docker exec uses the same key'

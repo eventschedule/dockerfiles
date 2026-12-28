@@ -49,6 +49,9 @@ RUN mkdir -p /usr/local/share/eventschedule \
  && tar -tf /usr/local/share/eventschedule/storage-files.tar | grep -q storage/gradients.json \
  && ln -sfn /var/www/html/storage/app/public public/storage \
  && chown -R www-data:www-data storage bootstrap/cache \
+ # nginx runs as www-data here and keeps an upload over 16 KB in this folder, which Alpine gives to
+ # its own nginx user: every photo was a 500.
+ && chown -R www-data:www-data /var/lib/nginx \
  && chmod +x /usr/local/bin/eventschedule-entrypoint \
  && ! ls .env 2>/dev/null
 
