@@ -2,6 +2,9 @@
 !php.ini
 !php-fpm.conf
 !nginx.conf
+!starting.conf
+!starting.html
+!web.sh
 !supervisord.conf
 !entrypoint.sh
 !empty-settings.php

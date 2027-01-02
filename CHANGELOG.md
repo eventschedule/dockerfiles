@@ -7,7 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 ### Added
 - A ready-made image (`image/`), built from a release for Intel/AMD and ARM: one container with nginx, PHP and the scheduler. It holds no `APP_KEY`; each install makes its own and keeps it in its volume.
+- While the ready-made image prepares its database, its address says that the site is starting, in the visitor's language, and opens the site by itself. It answers 503, so a payment service or a search engine comes back.
 - README: how to update, how to keep your own `.env` through a `git pull`, and how to keep the `APP_KEY` an install runs on.
+
+### Changed
+- The ready-made image's `docker-compose.yml` hands every line of `.env` to the app. Until now only the address, the database and the mail settings arrived, and Stripe keys or `ALLOW_REGISTRATION` did nothing. In a file you downloaded earlier, add `env_file: .env` under `app`.
+- README: the ready-made image comes first.
 
 ### Fixed
 - The ready-made image takes uploads over 16 KB, which nginx answered with a 500, and long downloads are no longer cut short: nginx could not write to its own temporary folder. Both setups accept files up to 500 MB, as intended, where the app's own 5 MB limit had won (a larger backup could not be restored).

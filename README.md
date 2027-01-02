@@ -1,17 +1,13 @@
-# EventSchedule Docker Environment
+# Event Schedule with Docker
 
-This repository provides a Docker-based runtime for the [EventSchedule](https://github.com/eventschedule/eventschedule) Laravel application. It packages PHP-FPM, Nginx, MariaDB, and a scheduler worker so that the app can be bootstrapped quickly for local development, testing, or small-scale deployments.
+Two ways to run [Event Schedule](https://github.com/eventschedule/eventschedule) on your own server:
 
-## Features
+- **The ready image** (start here): one container with the web server, PHP and the scheduler in it, built and tested from a release, for Intel/AMD and ARM. Nothing is compiled on your machine.
+- **[Building from the source](#building-from-the-source)**: for people who change the code.
 
-- **Multi-service stack**: PHP-FPM application container, Nginx web server, MariaDB database, and a dedicated scheduler runner.
-- **Automated bootstrap**: Composer dependencies, frontend assets, and the application key are baked into the image at build time; database migrations run automatically when the containers start.
-- **Persistent volumes**: Shared Docker volumes retain database data and uploaded files between restarts.
-- **Configurable upstream branch**: Build arguments allow pinning to a specific EventSchedule git reference.
+## The ready image
 
-## The published image
-
-`image/` is the quicker way in: one ready-made image with nginx, PHP and the scheduler in it, built from a tested release, for Intel/AMD and ARM. Nothing is compiled on your machine.
+You need Docker with the Compose plugin.
 
 ```bash
 mkdir eventschedule && cd eventschedule
@@ -20,24 +16,28 @@ echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up -d
 ```
 
-Open `http://localhost:8080/sign_up`; the first account is the admin. The first start builds the database, which can take a few minutes.
+Open `http://localhost:8080/sign_up`; the first account is the admin. The first start makes the database's tables, usually in well under a minute; until it is done, the address says that the site is starting, and then opens it by itself.
 
 - **Your address**: put `APP_URL=https://events.example.com` in `.env` and point your reverse proxy at port 8080. The https settings (`APP_ENV`, `SESSION_SECURE_COOKIE`, `TRUSTED_PROXIES`) follow from it.
+- **Email**: the site sends none until it has a mail server: put `MAIL_MAILER=smtp` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM_ADDRESS` in `.env`.
+- **Everything else** (Stripe keys, `ALLOW_REGISTRATION`, calendar sync) is a line in `.env` as well, then `docker compose up -d`.
 - **Updating**: `docker compose pull && docker compose up -d`. To stay on one release, add `VERSION=1.0.158` to `.env`.
 - **The key**: each install makes its own `APP_KEY` on its first start and keeps it in the `storage` volume, as `app_key`. Back that volume up together with the database: what the app saved encrypted cannot be read without it. An `APP_KEY` you set yourself is used instead.
 - **Another database**: set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. MySQL and MariaDB are supported.
 
-**Coming from the setup below?** Keep your key first (see "Keep your APP_KEY"), and set it as `APP_KEY`.
+**Coming from a build of your own?** Keep your key first (see "Keep your APP_KEY"), and set it as `APP_KEY`.
 
-The rest of this page is the setup that builds from the source instead.
+## Building from the source
 
-## Prerequisites
+This setup clones the app and builds it on your machine: an app container, nginx, MariaDB and a scheduler, each on its own. `APP_REF` picks the branch or tag. The rest of this page is about it.
+
+### Prerequisites
 
 - Docker Engine 24.0 or newer
 - Docker Compose v2 plugin
 - Internet access on the build machine to fetch Composer, npm, and git dependencies
 
-## Getting Started
+### Getting Started
 
 1. Review `.env` and adjust credentials before first start (the repo ships a working
    `.env` for local use):
@@ -53,7 +53,7 @@ The rest of this page is the setup that builds from the source instead.
 
 The first startup can take several minutes while dependencies are installed and assets are compiled.
 
-## Service Overview
+### Service Overview
 
 | Service    | Description                                                                 |
 |------------|-----------------------------------------------------------------------------|
@@ -62,7 +62,7 @@ The first startup can take several minutes while dependencies are installed and 
 | `db`       | MariaDB 11 database with credentials controlled by `.env`.                  |
 | `scheduler`| Long-running worker that executes `php artisan schedule:run` every minute.  |
 
-## Environment Configuration
+### Environment Configuration
 
 Key settings are defined in `.env` and forwarded into the containers. At a minimum you should set `DB_PASSWORD`. Additional variables supported by Laravel (e.g., `MAIL_` settings) can be added to tailor the runtime.
 
@@ -73,7 +73,7 @@ Key settings are defined in `.env` and forwarded into the containers. At a minim
   ```
   Uncomment the `APP_KEY=` line in `.env` and paste the printed value, `base64:` prefix included; it then overrides the built-in key for both the `app` and `scheduler` services via `env_file`. Run `docker compose up -d` afterwards (a `restart` does not re-read `.env`). If the key is one Laravel cannot use (most often, the `base64:` prefix was left off), the `app` and `scheduler` containers stop at start-up and `docker compose logs app` says what is wrong with it.
 
-### Behind an HTTPS reverse proxy
+#### Behind an HTTPS reverse proxy
 
 For a real deployment the stack usually sits behind a proxy that terminates TLS (nginx, Traefik, Caddy, Cloudflare ...) and forwards to the `web` service. Set these four in `.env`, then run `docker compose up -d`:
 
@@ -88,7 +88,7 @@ TRUSTED_PROXIES=*
 
 The Dockerfile clones the upstream EventSchedule repository. You can change the source branch or tag by setting `APP_REF` in `.env` (for example `APP_REF=v1.0.154`) or in your shell before `docker compose build`. The app, the web server and the scheduler all build from that one value.
 
-## Updating
+### Updating
 
 The app's code is copied into the image when it is built, so updating means building it again, without Docker's cache. Back up first ([how](https://eventschedule.com/docs/selfhost/docker#backups)), then, in this folder:
 
@@ -100,7 +100,7 @@ docker compose up -d
 
 The database and uploaded files stay in their volumes, and the migrations run when the `app` container starts.
 
-### Keep your APP_KEY
+#### Keep your APP_KEY
 
 If your `.env` has no `APP_KEY`, the install runs on the key built into its image, and a rebuild replaces it: everyone is signed out, saved passwords can no longer be read, and links that carry an id stop working. Before you build, print the key it runs on now and paste the whole line into `.env`; it then survives every update:
 
@@ -108,7 +108,7 @@ If your `.env` has no `APP_KEY`, the install runs on the key built into its imag
 docker compose exec app grep '^APP_KEY=' .env
 ```
 
-### When `git pull` refuses
+#### When `git pull` refuses
 
 `.env` is part of this repository, so once you have edited it, `git pull` can stop with "Your local changes to the following files would be overwritten by merge". Set your copy aside, pull, and put it back:
 
@@ -120,7 +120,7 @@ cp my.env .env
 
 Run all three before you start anything: between the first and the last, `.env` holds the defaults and not your passwords. If git names `docker-compose.yml` as well, save what `git diff docker-compose.yml` shows, run `git checkout docker-compose.yml`, and make your change again after the pull.
 
-## Operational Tips
+### Operational Tips
 
 - **Logs**: View service logs with `docker compose logs -f <service>`.
 - **Migrations**: The entrypoint runs `php artisan migrate --force` on startup. Run additional artisan commands via `docker compose exec app php artisan ...`.

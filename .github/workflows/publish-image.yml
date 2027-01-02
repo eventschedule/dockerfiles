@@ -2,7 +2,7 @@ name: Publish image
 
 # Builds the image in image/ from a published release, tests it on both processors, and only then
 # gives it its tags. Runs by hand, or when something asks with a `release` dispatch naming the version
-# (docs in README.md, "The published image").
+# (docs in README.md, "The ready image").
 on:
   workflow_dispatch:
     inputs:

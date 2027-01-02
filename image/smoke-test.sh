@@ -34,6 +34,11 @@ docker network create "$RUN" >/dev/null
 docker run -d --name "$RUN-db" --network "$RUN" --network-alias db -e MARIADB_DATABASE=eventschedule -e MARIADB_USER=eventschedule \
   -e MARIADB_PASSWORD='pa$s "w0rd' -e MARIADB_RANDOM_ROOT_PASSWORD=1 mariadb:11.4 >/dev/null
 start "$RUN-app" "$RUN-storage" -e APP_KEY= -e APP_URL="http://localhost:$PORT" -p "127.0.0.1:$PORT:80"
+i=0
+until curl -s -D "/tmp/$RUN-h" -o "/tmp/$RUN-b" "http://127.0.0.1:$PORT/sign_up"; do i=$((i + 1)); [ "$i" -lt 100 ] || fail 'nothing answers while it starts'; sleep 0.2; done
+grep -q '^HTTP/1.1 503' "/tmp/$RUN-h" && grep -qi '^cache-control: no-store' "/tmp/$RUN-h" && grep -q 'This site is starting' "/tmp/$RUN-b" || fail 'the first visitor is not told that the site is starting'
+[ "$(curl -s -o /dev/null -w '%{http_code}' -d a=1 "http://127.0.0.1:$PORT/webhook")" = 503 ] || fail 'a notice sent while it starts is not asked to come again'
+rm -f "/tmp/$RUN-h" "/tmp/$RUN-b"; ok 'a visitor is told that the site is starting'
 wait_up "$RUN-app"; ok 'first start, with an empty APP_KEY'
 if docker logs "$RUN-app" 2>&1 | grep -E '\.ERROR:|" 500 ' | cut -c1-500 >&2; [ "$(docker logs "$RUN-app" 2>&1 | grep -cE '\.ERROR:|" 500 ')" -gt 0 ]; then fail 'the first visits met an error'; fi
 ok 'no errors in the log'
@@ -61,6 +66,8 @@ first=$(key "$RUN-app")
 ok 'docker exec uses the same key'
 docker exec "$RUN-app" php artisan migrate:status --pending | grep -q 'No pending' || fail 'migrations are pending'
 ok 'the database is complete'
+docker logs "$RUN-app" 2>&1 | grep -q 'The tables of a new install are in place' || fail 'the first start ran every migration one by one'
+ok 'its tables were made in one go'
 i=0; until docker exec "$RUN-app" php artisan tinker --execute='echo cache("scheduler.last_run_at") ? "ticked" : "no";' | grep -q ticked; do
   i=$((i + 1)); [ "$i" -lt 45 ] || fail 'the scheduler has not run'; sleep 2; done
 ok 'the scheduler runs'

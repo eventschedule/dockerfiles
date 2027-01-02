@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>This site is starting</title>
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+<style>
+  :root { color-scheme: light dark; --bg: #eef0f4; --ink: #14161a; --ink-2: #4b5260; --blue: #2456e6; --track: #d3d9e4; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1012; --ink: #f2f3f5; --ink-2: #a9afba; --blue: #6f95ff; --track: #2a2e36; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 26rem; text-align: center; }
+  h1 { margin: 1.5rem 0 .5rem; font-size: 1.625rem; line-height: 1.25; letter-spacing: -.01em; }
+  p { margin: 0; color: var(--ink-2); text-wrap: balance; }
+  .ring { width: 2.5rem; height: 2.5rem; margin: 0 auto; border: 4px solid var(--track); border-top-color: var(--blue); border-radius: 50%; animation: turn 1s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  #long { margin-top: 1.5rem; }
+  code { display: inline-block; margin-top: .375rem; padding: .25rem .625rem; border-radius: .5rem; background: var(--track); color: var(--ink); font: .9375rem ui-monospace, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ring" aria-hidden="true"></div>
+  <h1>This site is starting</h1>
+  <p id="say">It is getting its database ready. This page opens the site by itself, usually within a minute.</p>
+  <p id="long" hidden><span>Still here? Whoever runs the site can see what it is doing:</span><br><code dir="ltr">docker compose logs app</code></p>
+</main>
+<script>
+(function () {
+  var words = {
+    ar: ['هذا الموقع قيد التشغيل', 'يجري تجهيز قاعدة بياناته. ستفتح هذه الصفحة الموقع تلقائيًا، عادةً خلال دقيقة.', 'ما زلت هنا؟ يمكن لمن يدير الموقع معرفة ما يجري:'],
+    de: ['Diese Website startet gerade', 'Die Datenbank wird vorbereitet. Diese Seite öffnet die Website von selbst, meist innerhalb einer Minute.', 'Noch immer hier? Wer die Website betreibt, sieht hier, was gerade passiert:'],
+    es: ['Este sitio se está iniciando', 'Está preparando su base de datos. Esta página abrirá el sitio sola, normalmente en menos de un minuto.', '¿Sigues aquí? Quien administra el sitio puede ver qué está haciendo:'],
+    et: ['See sait käivitub', 'Andmebaasi valmistatakse ette. See leht avab saidi ise, tavaliselt minuti jooksul.', 'Ikka veel siin? Saidi haldaja näeb, mis parajasti toimub:'],
+    fr: ['Ce site démarre', 'Il prépare sa base de données. Cette page ouvrira le site d\'elle-même, en général en moins d\'une minute.', 'Toujours ici ? La personne qui gère le site peut voir ce qui se passe :'],
+    he: ['האתר הזה עולה עכשיו', 'מסד הנתונים שלו בהכנה. הדף הזה יפתח את האתר מעצמו, בדרך כלל תוך דקה.', 'עדיין כאן? מי שמנהל את האתר יכול לראות מה קורה:'],
+    it: ['Questo sito si sta avviando', 'Sta preparando il suo database. Questa pagina aprirà il sito da sola, di solito entro un minuto.', 'Ancora qui? Chi gestisce il sito può vedere cosa sta succedendo:'],
+    nl: ['Deze site start op', 'De database wordt klaargezet. Deze pagina opent de site vanzelf, meestal binnen een minuut.', 'Nog steeds hier? Wie de site beheert, kan zien wat er gebeurt:'],
+    pt: ['Este site está iniciando', 'O banco de dados está sendo preparado. Esta página abrirá o site sozinha, normalmente em menos de um minuto.', 'Ainda aqui? Quem administra o site pode ver o que está acontecendo:'],
+    'pt-pt': ['Este site está a iniciar', 'A base de dados está a ser preparada. Esta página abrirá o site sozinha, normalmente em menos de um minuto.', 'Ainda aqui? Quem gere o site pode ver o que está a acontecer:'],
+    ro: ['Acest site pornește', 'Își pregătește baza de date. Această pagină va deschide singură site-ul, de obicei într-un minut.', 'Încă aici? Cine administrează site-ul poate vedea ce se întâmplă:'],
+    ru: ['Этот сайт запускается', 'Готовится его база данных. Эта страница сама откроет сайт, обычно в течение минуты.', 'Всё ещё здесь? Тот, кто управляет сайтом, может посмотреть, что происходит:'],
+    tr: ['Bu site başlatılıyor', 'Veritabanı hazırlanıyor. Bu sayfa siteyi kendiliğinden açar, genellikle bir dakika içinde.', 'Hâlâ burada mısınız? Siteyi yöneten kişi ne yaptığını şuradan görebilir:']
+  };
+  var asked = (navigator.language || 'en').toLowerCase(), short = asked.split('-')[0];
+  if (short === 'iw') { short = 'he'; }
+  var said = words[asked] || words[short], long = document.getElementById('long');
+  if (said) {
+    document.documentElement.lang = words[asked] ? asked : short;
+    document.documentElement.dir = short === 'he' || short === 'ar' ? 'rtl' : 'ltr';
+    document.title = said[0];
+    document.querySelector('h1').textContent = said[0];
+    document.getElementById('say').textContent = said[1];
+    long.firstChild.textContent = said[2];
+  }
+  setTimeout(function () { long.hidden = false; }, 120000);
+  // Asks until somebody else answers, then opens the address that was asked for. Always as a plain
+  // visit: a form sent into the restart is not sent twice.
+  (function ask() {
+    setTimeout(function () {
+      fetch(location.href, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+        if (r.headers.get('X-Event-Schedule') === 'starting' || r.status === 502 || r.status === 504) { ask(); } else { location.replace(location.pathname + location.search); }
+      }, ask);
+    }, 2500);
+  })();
+})();
+</script>
+</body>
+</html>

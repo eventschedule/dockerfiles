@@ -35,8 +35,11 @@ COPY php.ini /usr/local/etc/php/conf.d/eventschedule.ini
 COPY empty-settings.php /usr/local/share/eventschedule/empty-settings.php
 COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-eventschedule.conf
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY starting.conf /etc/nginx/starting.conf
+COPY starting.html /usr/local/share/eventschedule/starting.html
 COPY supervisord.conf /etc/supervisord.conf
 COPY entrypoint.sh /usr/local/bin/eventschedule-entrypoint
+COPY web.sh /usr/local/bin/eventschedule-web
 
 WORKDIR /var/www/html
 COPY --from=release /app /var/www/html
@@ -52,7 +55,7 @@ RUN mkdir -p /usr/local/share/eventschedule \
  # nginx runs as www-data here and keeps an upload over 16 KB in this folder, which Alpine gives to
  # its own nginx user: every photo was a 500.
  && chown -R www-data:www-data /var/lib/nginx \
- && chmod +x /usr/local/bin/eventschedule-entrypoint \
+ && chmod +x /usr/local/bin/eventschedule-entrypoint /usr/local/bin/eventschedule-web \
  && ! ls .env 2>/dev/null
 
 ARG VERSION
@@ -67,7 +70,8 @@ LABEL org.opencontainers.image.title="Event Schedule" \
 ENV SELF_UPDATER_PUBLISHED_IMAGE=true
 VOLUME /var/www/html/storage
 EXPOSE 80
-# The first start builds the database, which takes a few minutes on a small machine.
+# The first start makes the database's tables: seconds on most disks, a minute on a slow one. An
+# update's migrations can take longer.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --start-interval=5s --retries=3 \
   CMD curl -fsS -o /dev/null http://127.0.0.1/up || exit 1
 ENTRYPOINT ["eventschedule-entrypoint"]

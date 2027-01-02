@@ -73,6 +73,10 @@ if [ "${1:-}" != supervisord ]; then
   exec "$@"
 fi
 
+# From here on a visitor is told that the site is starting; web.sh takes the page down. Without the
+# page the site starts all the same.
+nginx -c /etc/nginx/starting.conf || true
+
 say "waiting for the database at $DB_HOST:$DB_PORT"
 tries=0
 until error=$(php -r '
@@ -86,7 +90,7 @@ until error=$(php -r '
   sleep 2
 done
 
-say 'bringing the database up to date (a first start takes a few minutes)'
+say 'bringing the database up to date (a first start makes its tables, usually in under a minute)'
 php artisan migrate --force --no-interaction
 
 # What ran above ran as root; the pages and the scheduler do not.

@@ -10,6 +10,8 @@ services:
         condition: service_healthy
     ports:
       - "${PORT:-8080}:80"
+    # Every other setting of the app (payments, sign-up, calendars) is a line in .env too.
+    env_file: .env
     environment:
       # The address people open. With https:// a reverse proxy in front is expected.
       APP_URL: ${APP_URL:-http://localhost:8080}
